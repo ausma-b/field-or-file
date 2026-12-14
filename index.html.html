@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field or File? | 2006CCJ Weeks 5 and 6</title>
+<style>
+  :root {
+    --bg: #e7ebe3;
+    --paper: #fbf8f1;
+    --paper-2: #efe7d8;
+    --ink: #2a2e33;
+    --muted: #545b63;
+    --line: #d9d2c3;
+    --brand: #3e6670;
+    --brand-dark: #2b4a52;
+    --doc: #6d5a8c;
+    --eth: #4e7560;
+    --both: #9c5f43;
+    --both-ink: #7f4a33;
+    --focus: #d98e2b;
+    --radius: 14px;
+    --shadow: 0 1px 0 rgba(70,60,40,.05), 0 3px 6px rgba(70,60,40,.08), 0 10px 22px rgba(70,60,40,.09);
+    --shadow-lift: 0 2px 0 rgba(70,60,40,.06), 0 6px 12px rgba(70,60,40,.12), 0 16px 30px rgba(70,60,40,.12);
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .22 0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 100%; }
+  body {
+    margin: 0; color: var(--ink);
+    background: var(--grain), var(--bg);
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    line-height: 1.6; font-size: 1rem;
+  }
+
+  /* ---------- Papercut header ---------- */
+  header.top { position: relative; height: 9rem; overflow: hidden; background: #dfe8e5; }
+  header.top svg.hills { position: absolute; inset: 0; width: 100%; height: 100%; }
+  header.top .topbar {
+    position: absolute; left: 0; right: 0; bottom: 0.9rem;
+    display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between;
+    max-width: 48rem; margin: 0 auto; padding: 0 1rem;
+  }
+  .badge {
+    background: var(--grain), var(--paper); border-radius: 999px; box-shadow: var(--shadow);
+    padding: 0.35rem 1rem; font-weight: 700;
+  }
+  .badge.name { font-size: 1.15rem; letter-spacing: 0.01em; }
+  .badge.name span { color: var(--brand); }
+  #hud:empty { display: none; }
+  #hud { font-size: 0.92rem; }
+
+  main { max-width: 48rem; margin: 0 auto; padding: 1.4rem 1rem 1rem; }
+
+  /* ---------- Paper cards (stacked sheet behind) ---------- */
+  .card {
+    position: relative; z-index: 0;
+    background: var(--grain), var(--paper);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 1.4rem; margin: 0 0.3rem 1.6rem;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--radius);
+    background: var(--paper-2); box-shadow: var(--shadow);
+    transform: rotate(-0.9deg) translate(5px, 7px);
+  }
+  .card::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--radius);
+    background: var(--grain), var(--paper);
+  }
+
+  h1, h2, h3 { line-height: 1.25; margin: 0 0 0.6rem; }
+  h1 { font-size: 1.9rem; }
+  h2 { font-size: 1.45rem; }
+  h3 { font-size: 1.1rem; margin-top: 1.1rem; }
+  h1:focus, h2:focus { outline: none; }
+  p { margin: 0 0 0.8rem; }
+  a { color: var(--brand-dark); }
+
+  .chip {
+    display: inline-block; font-size: 0.85rem; font-weight: 600;
+    padding: 0.15rem 0.7rem; border-radius: 6px; margin: 0 0.35rem 0.4rem 0;
+    background: #e3ece8; color: var(--brand-dark); box-shadow: 0 1px 0 rgba(0,0,0,.06), 0 2px 4px rgba(70,60,40,.08);
+  }
+  .aim {
+    background: #eef3ef; border-radius: 10px; padding: 0.7rem 0.9rem;
+    box-shadow: inset 0 0 0 1px #d3ddd6;
+  }
+
+  fieldset { border: 0; padding: 0; margin: 1.2rem 0 0; }
+  legend { font-weight: 700; font-size: 1.05rem; margin-bottom: 0.55rem; padding: 0; }
+  .hint { color: var(--muted); font-size: 0.95rem; }
+  .options { display: grid; gap: 0.6rem; }
+  .options.three { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+
+  /* Paper slips */
+  label.opt { display: block; position: relative; cursor: pointer; }
+  label.opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  label.opt .box {
+    position: relative; display: block; border-radius: 10px; background: #fff;
+    padding: 0.7rem 0.85rem 0.7rem 2.5rem; min-height: 2.75rem;
+    box-shadow: 0 1px 0 rgba(70,60,40,.06), 0 2px 5px rgba(70,60,40,.1);
+    border: 1px solid #e4ddcf;
+  }
+  label.opt .box::before {
+    content: ""; position: absolute; left: 0.85rem; top: 0.95rem;
+    width: 1.05rem; height: 1.05rem; border: 2px solid var(--muted); background: #fff;
+  }
+  label.opt input[type=radio] + .box::before { border-radius: 50%; }
+  label.opt input[type=checkbox] + .box::before { border-radius: 4px; }
+  label.opt:hover .box { box-shadow: var(--shadow); }
+  label.opt input:checked + .box {
+    background: #f1f6f2; border-color: var(--brand); box-shadow: var(--shadow-lift); transform: translateY(-2px);
+  }
+  label.opt input:checked + .box::before { background: var(--brand); border-color: var(--brand); box-shadow: inset 0 0 0 3px #fff; }
+  label.opt input:focus-visible + .box { outline: 3px solid var(--focus); outline-offset: 3px; }
+  label.opt input:disabled + .box { opacity: 0.55; cursor: not-allowed; }
+  .m-doc, .m-eth, .m-both { overflow: hidden; }
+  .m-doc::after, .m-eth::after, .m-both::after {
+    content: ""; position: absolute; top: 0; right: 0; width: 2.4rem; height: 2.4rem;
+    clip-path: polygon(100% 0, 0 0, 100% 100%);
+  }
+  .m-doc::after { background: var(--doc); }
+  .m-eth::after { background: var(--eth); }
+  .m-both::after { background: var(--both); }
+  .opt-title { font-weight: 700; display: block; padding-right: 1.4rem; }
+  .opt-sub { font-size: 0.9rem; color: var(--muted); display: block; }
+
+  /* Paper buttons */
+  button {
+    font: inherit; font-weight: 700; border-radius: 10px; cursor: pointer;
+    padding: 0.7rem 1.25rem; min-height: 2.75rem; border: 0;
+  }
+  button.primary { background: var(--brand); color: #fff; box-shadow: 0 3px 0 var(--brand-dark), 0 6px 12px rgba(43,74,82,.25); }
+  button.secondary { background: #fff; color: var(--brand-dark); box-shadow: 0 3px 0 #c9c1b1, 0 6px 12px rgba(70,60,40,.12); }
+  button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--brand-dark); }
+  button:disabled { background: #d6d2c8; color: #3c4046; box-shadow: none; cursor: not-allowed; }
+  button:focus-visible, input[type=text]:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin-top: 1.4rem; }
+  .status { color: var(--muted); font-size: 0.95rem; }
+  .actions.sticky {
+    position: sticky; bottom: 0; z-index: 2; margin: 1.4rem -1.4rem -1.4rem; padding: 0.9rem 1.4rem;
+    background: var(--grain), var(--paper); border-radius: 0 0 var(--radius) var(--radius);
+    box-shadow: 0 -6px 12px -6px rgba(70,60,40,.18);
+  }
+  .challenge .actions.sticky { background: var(--grain), #f6eee0; }
+  @media (max-width: 30rem) { .actions.sticky { margin: 1.2rem -1.1rem -1.1rem; padding: 0.8rem 1.1rem; } }
+  input[type=text] {
+    font: inherit; padding: 0.55rem 0.75rem; border: 1px solid #cfc7b7; border-radius: 8px; width: 100%; max-width: 22rem;
+    background: #fff; box-shadow: inset 0 1px 3px rgba(70,60,40,.1);
+  }
+
+  /* Progress: a strip of paper being filled */
+  .progress {
+    height: 0.75rem; background: var(--paper); border-radius: 999px; overflow: hidden; margin: 0 0.3rem 1.2rem;
+    box-shadow: inset 0 1px 3px rgba(70,60,40,.18);
+  }
+  .progress > span { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--eth) 0 14px, #5c8670 14px 16px); border-radius: 999px; }
+
+  .verdict { border-radius: 10px; padding: 0.85rem 1rem; margin: 0.4rem 0 1rem; box-shadow: var(--shadow); }
+  .v-good { background: #e5efe7; border-left: 6px solid var(--eth); }
+  .v-mid  { background: #f5ecda; border-left: 6px solid #9a7330; }
+  .v-bad  { background: #f4e4df; border-left: 6px solid #a14c3e; }
+  .verdict strong:first-child { font-size: 1.15rem; }
+
+  ul.reasons { list-style: none; padding: 0; margin: 0 0 0.6rem; }
+  ul.reasons li {
+    padding: 0.5rem 0.7rem; margin-bottom: 0.45rem; background: #fff; border-radius: 8px;
+    box-shadow: 0 1px 0 rgba(70,60,40,.05), 0 2px 4px rgba(70,60,40,.08); border-left: 5px solid #cfc7b7;
+  }
+  ul.reasons li.r2 { border-left-color: var(--eth); }
+  ul.reasons li.r1 { border-left-color: var(--brand); }
+  ul.reasons li.r0 { border-left-color: #b08a3e; }
+  ul.reasons li.rn { border-left-color: #a14c3e; }
+  .tag { font-weight: 700; font-size: 0.85rem; display: block; color: var(--muted); }
+  .others dt { font-weight: 700; margin-top: 0.6rem; }
+  .others dd { margin: 0.15rem 0 0 0; }
+
+  /* Reading note: a taped slip of paper */
+  .reading {
+    position: relative; background: #fffdf6; border-radius: 6px; padding: 1.1rem 1rem 0.8rem;
+    margin: 1.4rem 0 0.4rem; box-shadow: var(--shadow); transform: rotate(-0.4deg);
+  }
+  .reading::before {
+    content: ""; position: absolute; top: -0.65rem; left: 50%; width: 5.5rem; height: 1.3rem;
+    transform: translateX(-50%) rotate(-3deg); background: rgba(196, 214, 204, 0.85);
+    box-shadow: 0 1px 2px rgba(70,60,40,.15);
+  }
+  .reading .rlabel { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800; color: var(--brand-dark); }
+  .reading .rsrc { display: inline-block; font-weight: 700; margin: 0.15rem 0 0.25rem; }
+  .reading p { margin: 0 0 0.6rem; }
+
+  .challenge.card, .challenge.card::after { background: var(--grain), #f6eee0; }
+  .challenge.card::before { background: #e8d9c2; transform: rotate(1deg) translate(-5px, 7px); }
+  .challenge .label { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800; color: var(--both-ink); font-size: 0.85rem; }
+
+  .bars { display: grid; gap: 0.8rem; }
+  .bar-row .bar-top { display: flex; justify-content: space-between; gap: 0.5rem; font-weight: 600; flex-wrap: wrap; }
+  .bar { height: 0.9rem; background: #ece6da; border-radius: 999px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(70,60,40,.18); }
+  .bar > span { display: block; height: 100%; background: var(--brand); border-radius: 999px; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+  .bigscore { font-size: 2.4rem; font-weight: 800; color: var(--brand-dark); line-height: 1.1; }
+
+  .two { display: grid; gap: 0.8rem; }
+  .two .item { position: relative; background: #fff; border-radius: 10px; padding: 0.8rem 1rem 0.8rem 1.3rem; box-shadow: var(--shadow); overflow: hidden; }
+  .two .item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; }
+  .two .item.doc::before { background: var(--doc); }
+  .two .item.eth::before { background: var(--eth); }
+  .two .item.both::before { background: var(--both); }
+  .two .item .rref { display: block; margin-top: 0.35rem; font-size: 0.9rem; color: var(--muted); }
+  .reminder { background: #f7efd9; border-radius: 10px; padding: 0.9rem 1rem; box-shadow: var(--shadow); margin-top: 1.1rem; }
+  ol.refs { padding-left: 1.2rem; margin: 0; }
+  ol.refs li { margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+  details { margin-top: 0.2rem; }
+  summary { cursor: pointer; font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; margin-top: 0.6rem; }
+  th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 0.45rem; vertical-align: top; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 0.5rem 1rem 1.5rem; }
+
+  @media (max-width: 30rem) {
+    h1 { font-size: 1.55rem; } h2 { font-size: 1.25rem; }
+    .card { padding: 1.1rem; }
+    .actions button { width: 100%; }
+    header.top { height: 8rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .progress > span, .bar > span { transition: width 0.5s ease; }
+    label.opt .box { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  }
+  @media (forced-colors: active) {
+    .card::before, .card::after, .reading::before { display: none; }
+    label.opt .box { border: 1px solid CanvasText; }
+  }
+</style>
+</head>
+<body>
+<header class="top" role="banner">
+  <svg class="hills" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="cut" x="-5%" y="-20%" width="110%" height="140%">
+        <feDropShadow dx="0" dy="-3" stdDeviation="3" flood-color="#3d4a40" flood-opacity="0.18"/>
+      </filter>
+    </defs>
+    <rect width="1200" height="160" fill="#dfe8e5"/>
+    <path filter="url(#cut)" fill="#cfdcd5" d="M0 92 C 140 52, 260 60, 380 84 S 640 40, 790 70 S 1050 58, 1200 74 V160 H0Z"/>
+    <path filter="url(#cut)" fill="#b4cbbd" d="M0 112 C 160 84, 300 98, 440 108 S 700 76, 860 98 S 1080 92, 1200 100 V160 H0Z"/>
+    <path filter="url(#cut)" fill="#93b2a2" d="M0 130 C 120 114, 280 120, 420 132 S 720 108, 900 124 S 1100 118, 1200 126 V160 H0Z"/>
+    <path filter="url(#cut)" fill="#e7ebe3" d="M0 150 C 200 140, 380 146, 600 148 S 1000 140, 1200 146 V160 H0Z"/>
+  </svg>
+  <div class="topbar">
+    <span class="badge name">Field <span>or</span> File?</span>
+    <span class="badge" id="hud" aria-live="polite"></span>
+  </div>
+</header>
+<main id="app" tabindex="-1"></main>
+<footer>2006CCJ Qualitative Methods for Social Research, Weeks 5 and 6. Nothing you enter in this game is saved or sent anywhere.</footer>
+
+<script>
+/* =====================================================================
+   GAME DATA: edit everything in this block. No game logic lives here.
+   ---------------------------------------------------------------------
+   methodScores keys:  doc | eth | both_doc | both_eth   (0 to 4)
+   reasons:   [reasonId, points]  2 key, 1 valid (both earn full credit), 0 not deciding, -1 does not fit
+   concepts:  ids from CONCEPTS (used for the final breakdown)
+   others:    what the non-best choices add or miss (keys doc | eth | both)
+   readings:  [{ ref: id from READINGS, note: "how the reading supports this answer" }]
+   portfolio: one-line takeaway shown on the final "Your two scenarios" screen
+   ===================================================================== */
+const GAME_DATA = {
+  courseLine: "2006CCJ Qualitative Methods for Social Research, Weeks 5 and 6",
+  citation: "Field or File? [In-class game]. 2006CCJ Qualitative Methods for Social Research, Week 6 tutorial, Griffith University.",
+
+  /* Required readings. short = in-text tag shown in the game. full = reference list entry. */
+  READINGS: {
+    hurst: {
+      short: "Hurst (2023), Ch. 16",
+      full: "Hurst, A. (2023). Chapter 16: Archival and historical research. In Introduction to qualitative research methods: A helpful guide for undergraduates and graduate students in the social sciences. Oregon State University.",
+      url: "https://open.oregonstate.education/qualresearchmethods/chapter/chapter-16-archival-and-historical-research/"
+    },
+    holt: {
+      short: "Holt & Lee (2023)",
+      full: "Holt, T. J., & Lee, J. R. (2023). A crime script model of dark web firearms purchasing. American Journal of Criminal Justice, 48(2), 509-529.",
+      url: "https://doi.org/10.1007/s12103-022-09675-8"
+    },
+    tutorial: {
+      short: "Week 6 tutorial materials",
+      full: "2006CCJ Week 5 and 6 tutorial slides (Griffith University).",
+      url: ""
+    }
+  },
+
+  CONCEPTS: {
+    triangulation: "Triangulation",
+    access: "Access",
+    reactivity: "Reactivity (Hawthorne effect)",
+    positionality: "Positionality (insider/outsider)",
+    safety: "Researcher safety",
+    time: "Historical vs contemporary"
+  },
+
+  REASONS: {
+    gone:          "The people involved are no longer alive or can't be reached",
+    practice:      "What people actually do may differ from what's officially recorded",
+    access:        "Access to the site or people is restricted",
+    triangulate:   "We need to triangulate official accounts against other sources",
+    now:           "It's happening now, so it can be watched as it unfolds",
+    informal:      "The informal, unwritten culture is the key thing to understand",
+    overtime:      "We need to trace change over a long period",
+    records:       "Rich records already exist (reports, posts, case files)",
+    discourse:     "The way an issue was talked about publicly is itself what we're studying",
+    reactive:      "Our presence could change how people behave",
+    safety:        "The field could be risky for the researcher",
+    insider:       "Insider knowledge would help, but needs managing",
+    institution:   "The records mostly reflect the institution's point of view"
+  },
+
+  ROUNDS: [
+    {
+      id: "asylum", discipline: "History / Health",
+      title: "Voices from a closed asylum",
+      scenario: "A local heritage group has found admission registers, ward case books and letters from families connected to a regional asylum that operated from 1880 to 1935.",
+      aim: "To understand how people came to be admitted, and how staff described their behaviour.",
+      methodScores: { doc: 4, eth: 0, both_doc: 1, both_eth: 0 },
+      reasons: [["gone", 2], ["now", -1], ["triangulate", 2], ["reactive", 0], ["institution", 1], ["overtime", 1]],
+      concepts: ["time", "triangulation"],
+      best: "Documentary research",
+      explain: "Everyone involved has died, so the records are the only way in. Like the Bridget Betts case from the tutorial, historical court and institutional records can recover the lives of people who left few other traces. Because staff wrote the case books for the institution, read them alongside the families' letters and other sources such as newspapers.",
+      readings: [
+        { ref: "hurst", note: "Hurst gives studying people who have died as a core reason to use archives. She also warns about the 'historical-trace problem' (records get lost, so what survives isn't the whole story) and the 'power problem' (what gets kept reflects who had power). Staff-written case books with only a few family letters are a textbook example of both." }
+      ],
+      others: {
+        eth: "There is nothing left to observe. Visiting the building today would tell you about a heritage site, not about patients in 1900.",
+        both: "Adding observation doesn't help here because there is no living setting to watch. 'Both' only earns top marks when each method gives you something the other can't."
+      },
+      portfolio: "Historical asylum records: the people involved have died, so archival documents (read critically and triangulated) are the only way in."
+    },
+    {
+      id: "ward", discipline: "Nursing / Health",
+      title: "The 7 am handover",
+      scenario: "A hospital's policy says night-shift nurses must hand over every patient using a structured checklist. Managers suspect that what really happens at 7 am looks quite different.",
+      aim: "To understand how nurses actually pass on information about patients at shift handover.",
+      methodScores: { doc: 1, eth: 4, both_doc: 1, both_eth: 3 },
+      reasons: [["practice", 2], ["records", 0], ["informal", 2], ["gone", -1], ["reactive", 1], ["now", 1]],
+      concepts: ["reactivity"],
+      best: "Ethnography / observation",
+      explain: "The aim is about what people do, not what the policy says, and that gap only shows up when you watch handovers happen. Field notes on who speaks, what gets skipped and how shortcuts are explained are your core data. Expect staff to follow the checklist more carefully while you're in the room at first (the Hawthorne effect).",
+      readings: [
+        { ref: "hurst", note: "Hurst describes archival material as often 'second best' to observing or talking with people directly. The nurses are here and observable, so the policy documents play a supporting role at most." }
+      ],
+      others: {
+        doc: "The checklist and policy are the official version, which is exactly what you're testing. On their own they would miss the informal culture.",
+        both: "Reading the policy first (Both, observation leads) is sensible preparation and scores well. Observation still does the heavy lifting."
+      },
+      portfolio: "Hospital ward handover: the gap between written policy and real practice can only be seen by observing handovers as they happen."
+    },
+    {
+      id: "school", discipline: "Education",
+      title: "Twenty years of 'disruptive' students",
+      scenario: "State school behaviour-management policies have been rewritten several times since 2005. Old versions, ministerial media releases and school annual reports are all publicly available.",
+      aim: "To trace how official policy has described 'disruptive' students from 2005 to 2025.",
+      methodScores: { doc: 4, eth: 0, both_doc: 2, both_eth: 1 },
+      reasons: [["overtime", 2], ["informal", 0], ["discourse", 2], ["reactive", 0], ["records", 1], ["now", -1]],
+      concepts: ["time"],
+      best: "Documentary research",
+      explain: "The aim is about how official language changed over 20 years, and the documents are that language. Comparing policies, media releases and annual reports across the period lets you see shifts and check one source against another. You can't go back and observe a 2005 classroom.",
+      readings: [
+        { ref: "hurst", note: "Two of Hurst's reasons for using archives fit here: exploring how an issue is talked about publicly, and treating the record itself as the thing being studied. Government and legislative records are one of the main types of archival material she lists." }
+      ],
+      others: {
+        eth: "Observing a classroom now tells you about today's practice, not about how policy wording changed over two decades.",
+        both: "If the aim also asked how teachers use the policy today, observation would add a lot. For this aim it's a detour."
+      },
+      portfolio: "School discipline policy: tracing 20 years of official language calls for documents collected across time."
+    },
+    {
+      id: "youth", discipline: "Criminology / Social work",
+      title: "Who gets diverted?",
+      scenario: "A youth diversion program has written eligibility guidelines. Each week, caseworkers meet to decide which young people are referred into the program, and they record a reason in the case file.",
+      aim: "To understand how the guidelines are applied when referral decisions are actually made.",
+      methodScores: { doc: 1, eth: 2, both_doc: 3, both_eth: 4 },
+      reasons: [["practice", 2], ["gone", -1], ["triangulate", 2], ["overtime", 0], ["informal", 1], ["access", 1]],
+      concepts: ["triangulation", "access"],
+      best: "Both, with observation leading",
+      explain: "Watching case meetings shows how decisions are really made, while the guidelines and case files show the official rules and the reasons written down afterwards. Each method checks the other: if the file says 'risk' but the discussion was about family support, that gap is a finding. This is triangulation across methods. Getting into meetings about young people needs careful approval, so plan for access early.",
+      readings: [
+        { ref: "hurst", note: "Hurst describes triangulation as checking observation or interview data against official records, which also deepens your understanding of the context. She frames it as strength through multiple methods. That is exactly why 'Both' wins this round." }
+      ],
+      others: {
+        doc: "Case files show recorded reasons only, and those are often tidied up after the decision.",
+        eth: "Observation alone is strong, but without the guidelines and files you have nothing to compare practice against."
+      },
+      portfolio: "Youth diversion decisions: observing case meetings and reading the guidelines and files together shows where practice and policy part ways."
+    },
+    {
+      id: "construction", discipline: "Business / Work health and safety",
+      title: "The real rules on site",
+      scenario: "A construction company has a thick safety manual and a very low recorded injury rate. Workers keep saying 'the real rules are different'.",
+      aim: "To understand how workers manage risk day to day on site.",
+      methodScores: { doc: 1, eth: 3, both_doc: 2, both_eth: 4 },
+      reasons: [["practice", 2], ["records", 0], ["informal", 2], ["reactive", 1], ["triangulate", 1], ["insider", 1]],
+      concepts: ["triangulation", "reactivity"],
+      best: "Both, with observation leading",
+      explain: "Time on site shows the unwritten rules in action, and the manual and incident reports show the official story. A low recorded injury rate could mean the site is genuinely safe, or that injuries go unreported. Only comparing what you see with what is written tells you which.",
+      readings: [
+        { ref: "hurst", note: "Hurst points out that documents come with no built-in credibility check and are written with an audience in mind. A safety manual written for regulators and clients is a good example, so test it against what you observe." }
+      ],
+      others: {
+        doc: "The manual and reports are the very story workers are telling you to look past.",
+        eth: "Observation alone is a strong answer. Adding the documents gives you a benchmark and makes the gap visible."
+      },
+      portfolio: "Construction safety culture: observation reveals the unwritten rules, and safety records show the official story to compare them with."
+    },
+    {
+      id: "protest", discipline: "Politics / Media studies",
+      title: "Three versions of one protest",
+      scenario: "A large climate protest took place in a capital city in 2022. Police issued statements, news outlets covered it, and the organisers posted their own account on social media.",
+      aim: "To compare how police, the news media and the organisers described the protest.",
+      methodScores: { doc: 4, eth: 0, both_doc: 2, both_eth: 0 },
+      reasons: [["triangulate", 2], ["now", -1], ["discourse", 2], ["safety", 0], ["institution", 1], ["records", 1]],
+      concepts: ["triangulation", "time"],
+      best: "Documentary research",
+      explain: "The protest is over, so it can't be observed, but it left a rich trail of documents from groups with very different interests. Setting police, media and organiser accounts side by side is triangulation, and the differences between them are your findings. Social media posts count as documents too.",
+      readings: [
+        { ref: "hurst", note: "Hurst notes that media is written for particular audiences even when it looks neutral, and that what gets recorded reflects who holds power. Her example of studying press coverage of a political event shows how public accounts can be the data themselves." }
+      ],
+      others: {
+        eth: "Going to future protests could tell you about protest culture today, but not about how this event was described.",
+        both: "Only worth it if your aim shifted to an ongoing movement and how its members organise now."
+      },
+      portfolio: "Protest coverage: comparing police, media and organiser documents is triangulation, and the event can no longer be observed."
+    },
+    {
+      id: "fraud", discipline: "Cybercrime",
+      title: "Trust among scammers",
+      scenario: "An online forum where stolen card details are bought and sold has ten years of archived posts and vendor listings, and it is still active today.",
+      aim: "To understand how trust is built between buyers and sellers on the forum.",
+      methodScores: { doc: 2, eth: 3, both_doc: 3, both_eth: 4 },
+      reasons: [["records", 2], ["overtime", 1], ["informal", 2], ["access", 0], ["reactive", 1], ["now", 1]],
+      concepts: ["reactivity", "time"],
+      best: "Both, with observation leading",
+      explain: "Following conversations as they unfold (digital ethnography) shows how reputation and trust work in real time, and the archive lets you trace how those norms developed. Digital ethnography is an established method. Watching without posting gives you a kind of social invisibility, so you don't change behaviour, but it raises ethical questions, so follow your ethics approval conditions closely.",
+      readings: [
+        { ref: "holt", note: "Holt and Lee analysed the advertisements of 19 dark web vendors selling firearms to map the step-by-step process of advertising, buying and delivering a weapon. It shows that online listings and posts can be treated as documents and studied systematically. Live observation of the forum would add what listings can't show: how trust and disputes play out between people in real time." }
+      ],
+      others: {
+        doc: "Treating archived posts and listings as documents is a solid, widely used choice (as Holt and Lee show). You'd miss the live dynamics, such as how disputes get settled.",
+        eth: "Strong, but ignoring the archive throws away years of data on how the forum's norms changed."
+      },
+      portfolio: "Online fraud forum: listings and posts work as documents (Holt & Lee, 2023), and live digital ethnography adds how trust plays out in real time."
+    },
+    {
+      id: "wrongful", discipline: "Law",
+      title: "Reopening a conviction",
+      scenario: "A (fictional) conviction from the 1990s is being reviewed by a public inquiry. Trial transcripts, expert reports, police records, the accused's personal diaries and the inquiry's findings are all available.",
+      aim: "To understand how the documentary evidence was interpreted at trial and again at the inquiry.",
+      methodScores: { doc: 4, eth: 0, both_doc: 1, both_eth: 0 },
+      reasons: [["records", 2], ["now", -1], ["triangulate", 2], ["institution", 1], ["overtime", 1], ["reactive", 0]],
+      concepts: ["triangulation", "time"],
+      best: "Documentary research",
+      explain: "Transcripts, expert reports and the inquiry report are your data, and comparing them shows how the same evidence was read differently over time. Organisations in the Innocence Network do this kind of close re-reading of case files outside a research context. In the 2023 inquiry into Kathleen Folbigg's convictions, new scientific evidence and a fresh reading of her diaries (documents that had been used against her at trial) helped establish reasonable doubt.",
+      readings: [
+        { ref: "hurst", note: "Hurst lists diaries among private archival documents and warns that diarists may write for an imagined reader or not be fully honest with themselves. Her advice is to state each document's purpose and audience explicitly. The Folbigg diaries show why that step matters so much." }
+      ],
+      others: {
+        eth: "The trial and the original decisions are in the past, so there is nothing to observe that answers this aim.",
+        both: "Observing inquiry hearings could add something if one were running now, but the core data is still the documents."
+      },
+      portfolio: "Wrongful conviction review: trial and inquiry documents, including diaries, read for purpose and audience and compared over time."
+    },
+    {
+      id: "riders", discipline: "Business / Employment relations",
+      title: "Beat the timer",
+      scenario: "Food delivery riders work to app ratings and countdown timers. Riders wait outside restaurants between jobs and chat in group spaces near busy pick-up spots.",
+      aim: "To understand how riders cope with pressure from the app during a shift.",
+      methodScores: { doc: 1, eth: 4, both_doc: 1, both_eth: 3 },
+      reasons: [["now", 2], ["gone", -1], ["informal", 2], ["records", 0], ["safety", 1], ["practice", 1]],
+      concepts: ["time", "safety"],
+      best: "Ethnography / observation",
+      explain: "Coping happens in the moment: waiting at pick-up spots, rushing between drops, swapping tips with other riders. Observation, including time spent alongside riders with their consent, captures this as it happens. Think about your own safety on busy roads at night, too.",
+      readings: [
+        { ref: "hurst", note: "Hurst's main reasons for turning to archives (people who have died, won't take part, or are powerful elites) don't apply here. Riders are reachable and active right now, so the field beats the file." }
+      ],
+      others: {
+        doc: "The platform's terms and policies describe the rules, not what it's like to live with them.",
+        both: "Reading the platform's terms first is fair and scores well, but observation answers the aim."
+      },
+      portfolio: "Delivery riders: coping with app pressure happens in real time on the street, so observation is the way to see it."
+    },
+    {
+      id: "detention", discipline: "Criminology / Psychology",
+      title: "Behind the fence",
+      scenario: "You want to study a youth detention centre. You have one semester, and requests for research access to detention centres can take many months and are often refused.",
+      aim: "To understand daily routines and relationships between staff and young people in detention.",
+      methodScores: { doc: 4, eth: 1, both_doc: 3, both_eth: 1 },
+      reasons: [["access", 2], ["informal", 0], ["records", 2], ["now", 0], ["triangulate", 2], ["institution", 1]],
+      concepts: ["access"],
+      best: "Documentary research",
+      explain: "Prisons and detention centres are closed institutions where ethnographic access is hard to get, especially in one semester. Inspection reports, ombudsman reviews and official inquiries are public and often detailed. Many are written by or about the institution, so read them critically and triangulate across sources.",
+      readings: [
+        { ref: "hurst", note: "Hurst lists people who are unwilling or hard to reach among the reasons to use archives, and names official and governmental records as a major source. When a closed institution is off limits, its inspection and inquiry records are the traces it leaves." }
+      ],
+      others: {
+        eth: "In theory the best way to see daily life, but without access you have no study.",
+        both: "A good plan B: start with documents and add observation if access comes through later."
+      },
+      portfolio: "Youth detention: a closed institution with restricted access, so inspection and inquiry documents are the realistic route."
+    }
+  ],
+
+  /* Challenge cards. afterRound = the round id they follow. Set afterRound to null to switch a card off. */
+  CHALLENGES: [
+    {
+      id: "hawthorne", afterRound: "ward", concept: "reactivity",
+      title: "You're being watched (and they know it)",
+      prompt: "Back on the hospital ward: whenever you're in the room, staff suddenly follow the handover checklist word for word. What's going on, and what can you do?",
+      options: [
+        { text: "The Hawthorne effect: people change their behaviour when they know they're being observed. Stay in the field longer so your presence becomes routine, and record it in your field notes.", pts: 3 },
+        { text: "Social invisibility: you've blended in so well that staff are performing for each other.", pts: 0 },
+        { text: "Switch to reading handover forms, because documents can't react to you.", pts: 1 },
+        { text: "It proves the checklist works, so record it as normal practice.", pts: 0 }
+      ],
+      explain: "This is the Hawthorne effect (reactivity). Over time people tend to get used to an observer, which moves you closer to social invisibility. Note when and how your presence seemed to change things; that is data too. Switching to forms avoids reactivity but brings back the official version you were trying to see past.",
+      readings: [
+        { ref: "holt", note: "Studies built on existing material, like Holt and Lee's analysis of vendor listings, avoid reactivity because the people who wrote the material aren't reacting to a researcher. The trade-off is that you only see what people chose to write down, not what they do." }
+      ]
+    },
+    {
+      id: "insider", afterRound: "construction", concept: "positionality",
+      title: "You used to work here",
+      prompt: "Before uni you worked as a labourer for this construction company. How should you handle that?",
+      options: [
+        { text: "Use your knowledge and contacts, but reflect on how your past role shapes what you notice and what workers tell you. Be open about it and record it in your field notes.", pts: 3 },
+        { text: "Hide it so workers treat you as a neutral outsider.", pts: 0 },
+        { text: "Drop the study, because insiders can't research familiar settings.", pts: 0 },
+        { text: "Rely on what you already know from working there to save time in the field.", pts: 0 }
+      ],
+      explain: "Insider and outsider positions both bring strengths and blind spots. Insiders get access and context but may take things for granted; outsiders notice the obvious but may get less access and trust. The answer is to manage your position openly and reflexively, not hide it or pretend it doesn't matter.",
+      readings: [
+        { ref: "tutorial", note: "Managing insider/outsider perspectives is covered in the Week 6 ethnography tutorial and guided conversation. Neither required reading for these weeks focuses on it, so draw on the tutorial materials here." }
+      ]
+    },
+    {
+      id: "safety", afterRound: "fraud", concept: "safety",
+      title: "After dark",
+      prompt: "You plan to observe a late-night street outreach service in an area where there have been recent assaults. What's the best plan?",
+      options: [
+        { text: "Build a safety plan: go with outreach staff, agree check-in times with a supervisor, know your exit, and leave a session early if you need to.", pts: 3 },
+        { text: "Go alone so you blend in and stay socially invisible.", pts: 0 },
+        { text: "Only observe in daylight, even though the service runs at night.", pts: 1 },
+        { text: "Don't worry about it: ethics committees only care about participants' safety.", pts: 0 }
+      ],
+      explain: "Researcher safety is part of research design, and ethics committees do ask about it. A plan with company, check-ins and clear exit points lets you do the fieldwork without taking needless risks. Observing only in daylight is safe but misses the setting your aim is about.",
+      readings: [
+        { ref: "tutorial", note: "Managing researcher safety is covered in the Week 6 tutorial materials." }
+      ]
+    },
+    {
+      id: "records", afterRound: null, concept: "triangulation",
+      title: "Written by the institution",
+      prompt: "The only surviving records about a 1920s orphanage were written by its own staff and board. What should you do?",
+      options: [
+        { text: "Treat them as one perspective. Look for other sources (newspapers, inspectors' reports, letters, later inquiries) and compare.", pts: 3 },
+        { text: "Accept them as accurate because they are official records.", pts: 0 },
+        { text: "Abandon the project, because biased documents are useless.", pts: 0 },
+        { text: "Use them, and simply mention the bias as a limitation.", pts: 1 }
+      ],
+      explain: "Documents are written by someone, for a purpose and an audience. Institutional records tell you how the institution saw itself, which is valuable in its own right. Triangulating with other sources shows where that view holds up and where it doesn't.",
+      readings: [
+        { ref: "hurst", note: "This is Hurst's 'power problem': what gets recorded and kept reflects who had power. She suggests stating a source's limits and audience openly and seeking out other collections that hold different voices." }
+      ]
+    }
+  ]
+};
+/* ======================= END OF GAME DATA ======================= */
+
+(function () {
+  "use strict";
+  const D = GAME_DATA;
+  const app = document.getElementById("app");
+  const hud = document.getElementById("hud");
+  const METHOD_LABEL = {
+    doc: "Documentary research",
+    eth: "Ethnography / observation",
+    both_doc: "Both (documents lead)",
+    both_eth: "Both (observation leads)"
+  };
+  const REASON_TAG = {
+    "2": { cls: "r2", label: "Key reason for this scenario (full credit)" },
+    "1": { cls: "r1", label: "Valid supporting reason (full credit)" },
+    "0": { cls: "r0", label: "True, but not what decides it here" },
+    "-1": { cls: "rn", label: "Doesn't fit this scenario" }
+  };
+  const ROUND_MAX = 8;
+
+  let S;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function family(key) { return key.indexOf("both") === 0 ? "both" : key; }
+  function bestKey(r) {
+    let best = null;
+    Object.keys(r.methodScores).forEach(k => { if (best === null || r.methodScores[k] > r.methodScores[best]) best = k; });
+    return best;
+  }
+  function readingTags(list) {
+    return (list || []).map(x => D.READINGS[x.ref] ? D.READINGS[x.ref].short : "").filter(Boolean).join("; ");
+  }
+  function readingsPanel(list) {
+    if (!list || !list.length) return "";
+    return list.map(x => {
+      const R = D.READINGS[x.ref];
+      if (!R) return "";
+      return '<aside class="reading" aria-label="Link to the readings">' +
+        '<span class="rlabel">' + (x.ref === "tutorial" ? "From the tutorial" : "From the readings") + '</span><br>' +
+        '<span class="rsrc">' + esc(R.short) + '</span>' +
+        '<p>' + esc(x.note) + '</p></aside>';
+    }).join("");
+  }
+  function show(html) {
+    app.innerHTML = html;
+    const h = app.querySelector("h1, h2");
+    if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
+    window.scrollTo(0, 0);
+  }
+  function setHud() {
+    if (!S) { hud.textContent = ""; return; }
+    if (S.i >= S.rounds.length) { hud.textContent = S.team || ""; return; }
+    hud.textContent = (S.team ? S.team + " · " : "") + "Round " + (S.i + 1) + " of " + S.rounds.length + " · Score " + S.score;
+  }
+
+  /* ---------- Start screen ---------- */
+  function start() {
+    S = null; setHud();
+    show(
+      '<div class="card">' +
+      '<h1>Field or File?</h1>' +
+      '<p class="hint">' + esc(D.courseLine) + '</p>' +
+      '<p>Each round gives you a research scenario. As a group, decide whether you would use <strong>documentary research</strong>, <strong>ethnography/observation</strong>, or <strong>both</strong> (and which one leads). Then pick one or two reasons.</p>' +
+      '<p>There often isn\'t one single right answer. You score for good reasoning, and "Both" only scores highest when the two methods genuinely add something to each other. After each round, a taped note shows where the required readings back up the answer.</p>' +
+      '<h2 class="sr-only">How to play</h2>' +
+      '<ul><li>One person shares their screen and clicks; everyone else argues the case.</li>' +
+      '<li>Spend about 90 seconds on each round. Disagreement is good, so talk it through.</li>' +
+      '<li>Watch for challenge cards: quick twists that test a key concept.</li>' +
+      '<li>At the end, screenshot your results to use for the Week 7 portfolio task.</li></ul>' +
+      '<label for="team"><strong>Group name (optional)</strong></label><br>' +
+      '<input type="text" id="team" maxlength="40" autocomplete="off" placeholder="e.g. Breakout room 3">' +
+      '<p class="hint">Only shown on your screen. Nothing is saved or sent.</p>' +
+      '<div class="actions">' +
+      '<button class="primary" id="full">Start the game (' + D.ROUNDS.length + ' rounds, about 20 min)</button>' +
+      '</div></div>'
+    );
+    document.getElementById("full").onclick = begin;
+  }
+
+  function begin() {
+    const team = (document.getElementById("team").value || "").trim();
+    const rounds = D.ROUNDS.slice();
+    const conc = {};
+    Object.keys(D.CONCEPTS).forEach(k => conc[k] = { got: 0, max: 0 });
+    S = { team, rounds, i: 0, score: 0, max: 0, log: [], conc, cards: [] };
+    round();
+  }
+
+  /* ---------- Round ---------- */
+  function round() {
+    const r = S.rounds[S.i];
+    setHud();
+    const pct = Math.round((S.i / S.rounds.length) * 100);
+    const reasonsHtml = r.reasons.map((pair, idx) =>
+      '<label class="opt"><input type="checkbox" name="reason" value="' + idx + '"><span class="box">' + esc(D.REASONS[pair[0]]) + '</span></label>'
+    ).join("");
+    show(
+      '<div class="progress" role="progressbar" aria-label="Game progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
+      '<div class="card" id="rf">' +
+      '<span class="chip">Round ' + (S.i + 1) + ' of ' + S.rounds.length + '</span><span class="chip">' + esc(r.discipline) + '</span>' +
+      '<h2>' + esc(r.title) + '</h2>' +
+      '<p>' + esc(r.scenario) + '</p>' +
+      '<p class="aim"><strong>Research aim:</strong> ' + esc(r.aim) + '</p>' +
+      '<fieldset><legend>1. Which approach fits best?</legend>' +
+      '<div class="options three">' +
+      '<label class="opt"><input type="radio" name="method" value="doc"><span class="box m-doc"><span class="opt-title">Documentary research</span><span class="opt-sub">Documents as data</span></span></label>' +
+      '<label class="opt"><input type="radio" name="method" value="eth"><span class="box m-eth"><span class="opt-title">Ethnography / observation</span><span class="opt-sub">Being there, field notes</span></span></label>' +
+      '<label class="opt"><input type="radio" name="method" value="both"><span class="box m-both"><span class="opt-title">Both</span><span class="opt-sub">Used together</span></span></label>' +
+      '</div></fieldset>' +
+      '<fieldset id="leadset" hidden><legend>Which method leads?</legend>' +
+      '<div class="options three">' +
+      '<label class="opt"><input type="radio" name="lead" value="doc"><span class="box">Documents lead</span></label>' +
+      '<label class="opt"><input type="radio" name="lead" value="eth"><span class="box">Observation leads</span></label>' +
+      '</div></fieldset>' +
+      '<fieldset><legend>2. Why? Pick one or two reasons</legend>' +
+      '<div class="options">' + reasonsHtml + '</div></fieldset>' +
+      '<div class="actions sticky"><button type="button" class="primary" id="go" disabled>Lock in our answer</button>' +
+      '<span class="status" id="need" aria-live="polite">Choose an approach and at least one reason.</span></div>' +
+      '</div>'
+    );
+    const f = document.getElementById("rf");
+    const leadset = document.getElementById("leadset");
+    const go = document.getElementById("go");
+    const need = document.getElementById("need");
+    function check() {
+      const m = f.querySelector('input[name=method]:checked');
+      leadset.hidden = !(m && m.value === "both");
+      const lead = f.querySelector('input[name=lead]:checked');
+      const picks = f.querySelectorAll('input[name=reason]:checked');
+      f.querySelectorAll('input[name=reason]').forEach(cb => { cb.disabled = !cb.checked && picks.length >= 2; });
+      let msg = "";
+      if (!m) msg = "Choose an approach.";
+      else if (m.value === "both" && !lead) msg = "Say which method leads.";
+      else if (!picks.length) msg = "Pick at least one reason.";
+      else msg = picks.length === 2 ? "Ready. Two reasons chosen (the maximum)." : "Ready. You can add one more reason.";
+      need.textContent = msg;
+      go.disabled = msg.indexOf("Ready") !== 0;
+    }
+    f.addEventListener("change", check);
+    go.addEventListener("click", () => {
+      if (go.disabled) return;
+      const m = f.querySelector('input[name=method]:checked').value;
+      const key = m === "both" ? "both_" + f.querySelector('input[name=lead]:checked').value : m;
+      const picks = Array.from(f.querySelectorAll('input[name=reason]:checked')).map(cb => +cb.value);
+      feedback(key, picks);
+    });
+  }
+
+  /* ---------- Feedback ---------- */
+  function feedback(key, picks) {
+    const r = S.rounds[S.i];
+    const mPts = r.methodScores[key];
+    /* Reasons: full marks whenever every pick is a valid reason (key or helpful).
+       Picks that don't decide the case earn nothing; picks that don't fit cost 1. */
+    let valid = 0, neutral = 0, wrong = 0;
+    picks.forEach(p => { const v = r.reasons[p][1]; if (v > 0) valid++; else if (v === 0) neutral++; else wrong++; });
+    const rPts = (valid > 0 && neutral === 0 && wrong === 0) ? 4 : Math.max(0, Math.min(4, 2 * valid - wrong));
+    const total = mPts + rPts;
+    S.score += total; S.max += ROUND_MAX;
+    r.concepts.forEach(c => { S.conc[c].got += total; S.conc[c].max += ROUND_MAX; });
+    S.log.push({ r, key, mPts, rPts, total });
+    setHud();
+
+    let v, head;
+    if (mPts === 4) { v = "v-good"; head = "Spot on."; }
+    else if (mPts === 3) { v = "v-good"; head = "Strong choice, close to the best answer."; }
+    else if (mPts === 2) { v = "v-mid"; head = "Reasonable, but it leaves a gap."; }
+    else { v = "v-bad"; head = "Worth another look."; }
+
+    const yourReasons = picks.map(p => {
+      const pair = r.reasons[p], t = REASON_TAG[String(pair[1])];
+      return '<li class="' + t.cls + '"><span class="tag">' + t.label + '</span>' + esc(D.REASONS[pair[0]]) + '</li>';
+    }).join("");
+    const keyReasons = r.reasons.filter(p => p[1] === 2).map(p => '<li class="r2">' + esc(D.REASONS[p[0]]) + '</li>').join("");
+    const famLabel = { doc: "Documentary research alone", eth: "Ethnography / observation alone", both: "Using both" };
+    const others = Object.keys(r.others).map(k =>
+      '<dt>' + famLabel[k] + '</dt><dd>' + esc(r.others[k]) + '</dd>'
+    ).join("");
+    const chips = r.concepts.map(c => '<span class="chip">' + esc(D.CONCEPTS[c]) + '</span>').join("");
+
+    show(
+      '<div class="card">' +
+      '<span class="chip">Round ' + (S.i + 1) + ' feedback</span>' +
+      '<h2>' + esc(r.title) + '</h2>' +
+      '<div class="verdict ' + v + '" role="status"><strong>' + head + '</strong><br>' +
+      'You chose <strong>' + METHOD_LABEL[key] + '</strong>. Round score: <strong>' + total + ' / ' + ROUND_MAX + '</strong> (approach ' + mPts + '/4, reasons ' + rPts + '/4).</div>' +
+      '<h3>Strongest answer: ' + esc(r.best) + '</h3>' +
+      '<p>' + esc(r.explain) + '</p>' +
+      '<p><strong>Concept:</strong> ' + chips + '</p>' +
+      readingsPanel(r.readings) +
+      '<h3>Your reasons</h3><ul class="reasons">' + yourReasons + '</ul>' +
+      '<h3>The key reasons here</h3><ul class="reasons">' + keyReasons + '</ul>' +
+      '<h3>What the other options add or miss</h3><dl class="others">' + others + '</dl>' +
+      '<div class="actions"><button class="primary" id="next">Next</button></div>' +
+      '</div>'
+    );
+    document.getElementById("next").onclick = () => {
+      const card = D.CHALLENGES.find(c => c.afterRound === r.id);
+      if (card) challenge(card); else advance();
+    };
+  }
+
+  function advance() {
+    S.i++;
+    if (S.i < S.rounds.length) round(); else finish();
+  }
+
+  /* ---------- Challenge card ---------- */
+  function challenge(c) {
+    setHud();
+    const opts = c.options.map((o, idx) =>
+      '<label class="opt"><input type="radio" name="cc" value="' + idx + '"><span class="box">' + esc(o.text) + '</span></label>'
+    ).join("");
+    show(
+      '<div class="card challenge" id="cf">' +
+      '<span class="label">Challenge card</span>' +
+      '<h2>' + esc(c.title) + '</h2>' +
+      '<p>' + esc(c.prompt) + '</p>' +
+      '<fieldset><legend>Choose the best response</legend><div class="options">' + opts + '</div></fieldset>' +
+      '<div class="actions sticky"><button type="button" class="primary" id="cgo" disabled>Lock it in</button></div>' +
+      '</div>'
+    );
+    const f = document.getElementById("cf"), go = document.getElementById("cgo");
+    f.addEventListener("change", () => { go.disabled = !f.querySelector('input[name=cc]:checked'); });
+    go.addEventListener("click", () => {
+      const sel = f.querySelector('input[name=cc]:checked');
+      if (!sel) return;
+      const o = c.options[+sel.value];
+      const best = c.options.reduce((a, b) => (b.pts > a.pts ? b : a));
+      S.score += o.pts; S.max += 3;
+      S.conc[c.concept].got += o.pts; S.conc[c.concept].max += 3;
+      S.cards.push({ c, pts: o.pts });
+      setHud();
+      const v = o.pts === 3 ? "v-good" : o.pts > 0 ? "v-mid" : "v-bad";
+      const head = o.pts === 3 ? "Nailed it." : o.pts > 0 ? "Partly there." : "Not quite, but this is the one to remember.";
+      show(
+        '<div class="card challenge">' +
+        '<span class="label">Challenge card</span>' +
+        '<h2>' + esc(c.title) + '</h2>' +
+        '<div class="verdict ' + v + '" role="status"><strong>' + head + '</strong> +' + o.pts + ' points.</div>' +
+        '<h3>Best response</h3><p>' + esc(best.text) + '</p>' +
+        '<p>' + esc(c.explain) + '</p>' +
+        '<p><strong>Concept:</strong> <span class="chip">' + esc(D.CONCEPTS[c.concept]) + '</span></p>' +
+        readingsPanel(c.readings) +
+        '<div class="actions"><button class="primary" id="cnext">Back to the scenarios</button></div></div>'
+      );
+      document.getElementById("cnext").onclick = advance;
+    });
+  }
+
+  /* ---------- Final screen ---------- */
+  function pickRound(fam) {
+    const cands = S.log.filter(l => family(bestKey(l.r)) === fam);
+    if (!cands.length) return null;
+    return cands.reduce((a, b) => (b.total > a.total ? b : a));
+  }
+
+  function finish() {
+    setHud();
+    const pct = S.max ? Math.round((S.score / S.max) * 100) : 0;
+    let msg;
+    if (pct >= 80) msg = "Excellent reasoning. Your group can clearly tell when to go to the field, when to go to the file, and when to do both.";
+    else if (pct >= 60) msg = "Solid work. Check the concepts with shorter bars below; those are worth revisiting before the portfolio task.";
+    else msg = "A good start. Look back at the feedback on the rounds you found tricky; the reasons matter more than the label.";
+
+    const bars = Object.keys(D.CONCEPTS).filter(k => S.conc[k].max > 0).map(k => {
+      const c = S.conc[k], p = Math.round((c.got / c.max) * 100);
+      const word = p >= 75 ? "Strong" : p >= 50 ? "Developing" : "Revisit";
+      return '<div class="bar-row"><div class="bar-top"><span>' + esc(D.CONCEPTS[k]) + '</span><span>' + word + ' (' + p + '%)</span></div>' +
+        '<div class="bar" role="img" aria-label="' + esc(D.CONCEPTS[k]) + ': ' + p + ' percent"><span style="width:' + p + '%"></span></div></div>';
+    }).join("");
+
+    const d = pickRound("doc"), e = pickRound("eth"), b = pickRound("both");
+    function item(l, cls, label) {
+      if (!l) return "";
+      const tags = readingTags(l.r.readings);
+      return '<div class="item ' + cls + '"><strong>' + label + ': ' + esc(l.r.title) + '</strong> (' + esc(l.r.discipline) + ')<br>' + esc(l.r.portfolio) +
+        (tags ? '<span class="rref">Links to: ' + esc(tags) + '</span>' : '') + '</div>';
+    }
+
+    const usedRefs = [];
+    S.log.forEach(l => (l.r.readings || []).forEach(x => { if (usedRefs.indexOf(x.ref) < 0) usedRefs.push(x.ref); }));
+    S.cards.forEach(cd => (cd.c.readings || []).forEach(x => { if (usedRefs.indexOf(x.ref) < 0) usedRefs.push(x.ref); }));
+    const refs = usedRefs.filter(k => k !== "tutorial").map(k => {
+      const R = D.READINGS[k];
+      return '<li>' + esc(R.full) + (R.url ? ' <a href="' + esc(R.url) + '" target="_blank" rel="noopener">' + esc(R.url) + '</a>' : '') + '</li>';
+    }).join("");
+
+    const recap = S.log.map((l, i) =>
+      '<tr><td>' + (i + 1) + '. ' + esc(l.r.title) + '</td><td>' + METHOD_LABEL[l.key] + '</td><td>' + esc(l.r.best) + '</td><td>' + esc(readingTags(l.r.readings)) + '</td><td>' + l.total + '/' + ROUND_MAX + '</td></tr>'
+    ).join("");
+
+    show(
+      '<div class="card">' +
+      '<h2>' + (S.team ? esc(S.team) + ': ' : '') + 'Your results</h2>' +
+      '<p class="bigscore">' + S.score + ' / ' + S.max + ' <span style="font-size:1.2rem">(' + pct + '%)</span></p>' +
+      '<p>' + msg + '</p></div>' +
+
+      '<div class="card"><h2>By concept</h2><div class="bars">' + bars + '</div></div>' +
+
+      '<div class="card"><h2>Your two scenarios</h2>' +
+      '<p class="hint">A starting point for the Week 7 portfolio task: one scenario where documentary research was clearly best, and one where ethnography was, each with the reading it links to.</p>' +
+      '<div class="two">' +
+      item(d, "doc", "Documentary research was best") +
+      item(e, "eth", "Ethnography / observation was best") +
+      '</div>' +
+      (b ? '<h3>Bonus: where they worked best together</h3><div class="two">' + item(b, "both", "Both") + '</div>' : '') +
+      '<div class="reminder"><strong>Remember:</strong> these lines are prompts, not your answer. Write the portfolio task in your own words, and support it by citing the required readings, guided conversations and tutorial materials. If you mention this game, cite it as: <em>' + esc(D.citation) + '</em></div>' +
+      '</div>' +
+
+      (refs ? '<div class="card"><h2>Readings used in this game</h2><ol class="refs">' + refs + '</ol></div>' : '') +
+
+      '<div class="card"><details><summary>Round-by-round recap</summary>' +
+      '<div style="overflow-x:auto"><table><caption class="sr-only">Your answers compared with the strongest answers</caption>' +
+      '<thead><tr><th scope="col">Round</th><th scope="col">You chose</th><th scope="col">Strongest answer</th><th scope="col">Reading</th><th scope="col">Score</th></tr></thead>' +
+      '<tbody>' + recap + '</tbody></table></div></details>' +
+      '<div class="actions"><button class="secondary" id="again">Play again</button></div></div>'
+    );
+    document.getElementById("again").onclick = start;
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
